@@ -46,10 +46,10 @@ const questions: Question[] = mockQuestions.map(item => ({
 }))
 
 const subjectCards = [
-  { title: 'अंकगणित', sub: 'Mathematics', icon: 'π', color: 'bg-blue-50 text-blue-700', topics: '45 Topics • 300+ Questions' },
-  { title: 'बुद्धिमत्ता चाचणी', sub: 'Reasoning', icon: '◇', color: 'bg-violet-50 text-violet-700', topics: '38 Topics • 420+ Questions' },
-  { title: 'सामान्य ज्ञान', sub: 'GK & Current Affairs', icon: '🌏', color: 'bg-emerald-50 text-emerald-700', topics: 'Daily updates • PYQs' },
-  { title: 'मराठी / हिंदी', sub: 'Language Grammar', icon: 'अ', color: 'bg-amber-50 text-amber-700', topics: 'Rules • Idioms • Vocabulary' }
+  { subjectKey:'अंकगणित', title: 'अंकगणित', titleHi:'अंकगणित', titleEn:'Mathematics', sub: 'Mathematics', icon: 'π', color: 'bg-blue-50 text-blue-700', topics: '45 Topics • 300+ Questions' },
+  { subjectKey:'बुद्धिमत्ता चाचणी', title: 'बुद्धिमत्ता चाचणी', titleHi:'बुद्धिमत्ता परीक्षा', titleEn:'Reasoning', sub: 'Reasoning', icon: '◇', color: 'bg-violet-50 text-violet-700', topics: '38 Topics • 420+ Questions' },
+  { subjectKey:'सामान्य ज्ञान व चालू घडामोडी', title: 'सामान्य ज्ञान', titleHi:'सामान्य ज्ञान', titleEn:'GK & Current Affairs', sub: 'GK & Current Affairs', icon: '🌏', color: 'bg-emerald-50 text-emerald-700', topics: 'Daily updates • PYQs' },
+  { subjectKey:'मराठी / हिंदी व्याकरण', title: 'मराठी / हिंदी', titleHi:'मराठी / हिंदी', titleEn:'Marathi / Hindi Grammar', sub: 'Language Grammar', icon: 'अ', color: 'bg-amber-50 text-amber-700', topics: 'Rules • Idioms • Vocabulary' }
 ]
 
 const checklistSeed = ['Read Current Affairs', 'Practice 20 Maths Questions', 'Reasoning Revision', 'Marathi Vocabulary', '1600m Running Practice']
@@ -74,7 +74,10 @@ function writeLocal<T>(key: string, value: T): void {
 }
 
 export default function App() {
-  const [language, setLanguage] = useState('मराठी')
+  const [language, setLanguage] = useState<'मराठी'|'हिंदी'|'English'>(() => {
+    const saved = readLocal<string>('khaki-language', 'मराठी')
+    return saved === 'हिंदी' || saved === 'English' ? saved : 'मराठी'
+  })
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSubject, setActiveSubject] = useState(0)
   const [testOpen, setTestOpen] = useState(false)
@@ -102,6 +105,7 @@ export default function App() {
   const [sprintTime, setSprintTime] = useState('14.0')
   const [shotDistance, setShotDistance] = useState('6.0')
   const [studyDates, setStudyDates] = useState<string[]>(() => readLocal('khaki-study-dates', []))
+  const [recentSubjectQuestions, setRecentSubjectQuestions] = useState<Record<string, number[]>>(() => readLocal('khaki-recent-subject-questions', {}))
 
   useEffect(() => { writeLocal('khaki-checklist', checklist) }, [checklist])
   useEffect(() => { writeLocal('khaki-tests', testHistory) }, [testHistory])
@@ -109,7 +113,8 @@ export default function App() {
   useEffect(() => { writeLocal('khaki-wrong-vault', wrongVault) }, [wrongVault])
   useEffect(() => { writeLocal('khaki-reading-list', readingList) }, [readingList])
   useEffect(() => { writeLocal('khaki-read-affairs', readAffairs) }, [readAffairs])
-  useEffect(() => { writeLocal('khaki-study-dates', studyDates) }, [studyDates])
+  useEffect(() => { writeLocal('khaki-language', language) }, [language])
+  useEffect(() => { writeLocal('khaki-recent-subject-questions', recentSubjectQuestions) }, [recentSubjectQuestions])
 
   function recordStudyActivity() {
     const today = new Date().toISOString().slice(0, 10)
@@ -180,7 +185,15 @@ export default function App() {
   }
 
   function startSubject(subject: string) {
-    const selected = questions.filter(q => q.subject === subject).slice(0,10)
+    const pool = questions.filter(q => q.subject === subject)
+    const recent = recentSubjectQuestions[subject] ?? []
+    const unseen = pool.filter(q => !recent.includes(q.id))
+    const source = unseen.length >= 3 ? unseen : pool
+    const selected = [...source].sort(() => Math.random() - 0.5).slice(0, Math.min(3, source.length))
+    setRecentSubjectQuestions(previous => {
+      const combined = [...(previous[subject] ?? []), ...selected.map(q => q.id)]
+      return { ...previous, [subject]: combined.filter((id, index) => combined.indexOf(id) === index).slice(-9) }
+    })
     setTestQuestions(selected)
     setTestOpen(true)
     setSubmitted(false)
@@ -241,12 +254,12 @@ export default function App() {
           <div className="flex items-center gap-2">
             <div className="hidden items-center gap-1 rounded-lg border border-slate-200 p-1 sm:flex">
               <Languages size={15} className="ml-1 text-slate-400" />
-              {['मराठी', 'हिंदी', 'English'].map(l => <button key={l} onClick={() => setLanguage(l)} className={`rounded-md px-2 py-1 text-xs ${language === l ? 'bg-navy text-white' : 'text-slate-600'}`}>{l}</button>)}
+              {['मराठी', 'हिंदी', 'English'].map(l => <button key={l} onClick={() => setLanguage(l as 'मराठी'|'हिंदी'|'English')} className={`rounded-md px-2 py-1 text-xs ${language === l ? 'bg-navy text-white' : 'text-slate-600'}`}>{l}</button>)}
             </div>
             <button onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-lg border lg:hidden" aria-label="Menu">{menuOpen ? <X /> : <Menu />}</button>
           </div>
         </div>
-        {menuOpen && <div className="border-t bg-white p-4 lg:hidden"><div className="grid gap-2">{[['Study','study'],['Mock Tests','mock'],['PYQs','pyq'],['Physical','physical']].map(([n,id]) => <button key={id} onClick={() => scrollTo(id)} className="rounded-lg px-3 py-3 text-left font-semibold">{n}</button>)}</div></div>}
+        {menuOpen && <div className="border-t bg-white p-4 lg:hidden"><div className="grid gap-2">{[['Study','study'],['Mock Tests','mock'],['PYQs','pyq'],['Physical','physical']].map(([n,id]) => <button key={id} onClick={() => scrollTo(id)} className="rounded-lg px-3 py-3 text-left font-semibold">{n}</button>)}</div><div className="mt-3 flex items-center gap-2 border-t pt-3"><Languages size={16} className="text-slate-400" />{['मराठी','हिंदी','English'].map(l => <button key={l} onClick={()=>setLanguage(l as 'मराठी'|'हिंदी'|'English')} className={`flex-1 rounded-lg px-2 py-2 text-xs font-bold ${language===l?'bg-navy text-white':'bg-slate-100 text-slate-600'}`}>{l}</button>)}</div></div>}
       </header>
 
       <main>
@@ -265,7 +278,7 @@ export default function App() {
 
         <section id="study" className="container-app py-16">
           <div className="mb-8 flex items-end justify-between gap-4"><div><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-gold">Smart Learning</p><h2 className="section-title">Subject-wise Study Hub</h2></div><button className="hidden text-sm font-bold text-royal sm:block">View all subjects →</button></div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{subjectCards.map((s,i)=><button key={s.title} onClick={()=>{setActiveSubject(i); startSubject(s.title)}} className={`card p-5 text-left transition hover:-translate-y-1 ${activeSubject===i?'ring-2 ring-amber':''}`}><span className={`grid h-12 w-12 place-items-center rounded-xl text-xl font-bold ${s.color}`}>{s.icon}</span><h3 className="mt-5 font-extrabold text-navy">{s.title}</h3><p className="text-xs text-slate-500">{s.sub}</p><p className="mt-4 text-xs font-semibold text-slate-600">{s.topics}</p></button>)}</div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{subjectCards.map((s,i)=><button key={s.title} onClick={()=>{setActiveSubject(i); startSubject(s.subjectKey)}} className={`card p-5 text-left transition hover:-translate-y-1 ${activeSubject===i?'ring-2 ring-amber':''}`}><span className={`grid h-12 w-12 place-items-center rounded-xl text-xl font-bold ${s.color}`}>{s.icon}</span><h3 className="mt-5 font-extrabold text-navy">{language==='हिंदी'?s.titleHi:language==='English'?s.titleEn:s.title}</h3><p className="text-xs text-slate-500">{language==='English'?s.sub:s.sub}</p><p className="mt-4 text-xs font-semibold text-slate-600">{s.topics}</p></button>)}</div>
         </section>
 
         <section id="mock" className="bg-white py-16">
