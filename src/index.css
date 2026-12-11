@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+  color: #0f172a;
+  background: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #f8fafc; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+@layer components {
+  .container-app { @apply mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8; }
+  .card { @apply rounded-2xl border border-slate-200 bg-white shadow-soft; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-amber px-5 py-3 text-sm font-bold text-navy transition hover:bg-yellow-400 active:scale-[.98]; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20; }
+  .section-title { @apply text-2xl font-extrabold tracking-tight text-navy sm:text-3xl; }
+}
+
+.hero-pattern {
+  background-image: radial-gradient(circle at 75% 20%, rgba(245,158,11,.16), transparent 24%), linear-gradient(135deg, #0f172a 0%, #172554 58%, #1e3a8a 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
